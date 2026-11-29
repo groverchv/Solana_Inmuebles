@@ -28,21 +28,21 @@ free -h | grep -i swap
 
 echo "═══ [1/8] Paquetes del sistema ═══"
 apt-get update -qq
-apt-get install -y -qq nginx python3.12-venv python3-dev build-essential curl rsync unzip ca-certificates gnupg
+apt-get install -y -qq nginx python3-venv python3-dev build-essential curl rsync unzip ca-certificates gnupg
 
 # Node 22 (NodeSource)
 if ! command -v node >/dev/null || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20 ]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs
 fi
-echo "node $(node -v) / python $(python3.12 --version 2>&1 | awk '{print $2}')"
+echo "node $(node -v) / python $(python3 --version 2>&1 | awk '{print $2}')"
 
 echo "═══ [2/8] Solana CLI (test-validator) ═══"
 export SOLANA_BIN="/opt/solana-release/bin"
 if [ ! -x "$SOLANA_BIN/solana-test-validator" ]; then
   mkdir -p /opt/solana-release
   cd /tmp
-  curl -sSfL -o solana.tar.bz2 "https://github.com/anza-xyz/agave/releases/download/v2.3.13/solana-release-x86_64-unknown-linux-gnu.tar.bz2"
+  curl -sSfL -o solana.tar.bz2 "https://release.anza.xyz/v4.4.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2"
   tar -xjf solana.tar.bz2 -C /opt/solana-release --strip-components=1
   rm solana.tar.bz2
 fi
@@ -51,9 +51,9 @@ echo "solana-test-validator listo"
 
 echo "═══ [3/8] Backend Django ═══"
 cd "$APP_ROOT/Backend"
-if [ ! -d venv ]; then python3.12 -m venv venv; fi
+if [ ! -d venv ]; then python3 -m venv venv; fi
 ./venv/bin/pip install -q --upgrade pip
-./venv/bin/pip install -q -r requirements.txt waitress truststore
+./venv/bin/pip install -q -r requirements-server.txt waitress truststore
 # .env de producción: si no existe, se crea desde el ejemplo — DEBES editarlo
 if [ ! -f .env ]; then
   cp "$APP_ROOT/deploy/aws/env.production.example" .env
