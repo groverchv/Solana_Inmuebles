@@ -13,12 +13,12 @@ Internet → EC2 :80 (nginx)
              └── (interno) solana-test-validator :8899 con los 3 programas
 ```
 
-## Costo estimado
+## Costo: $0 con capa gratuita
 
-`t3.medium` (2 vCPU, 4 GB): ~$30/mes, o **$0** con capa gratuita si tu cuenta
-tiene menos de 12 meses (t2/t3.micro aguantará la demo pero justo — el
-validador Solana es el que más RAM come; con micro considera apagar el
-validador y solo mostrar la web).
+`t3.micro` (1 vCPU, 1 GB): gratis 750 h/mes los primeros 12 meses de tu cuenta.
+Para caber en 1 GB RAM el paquete hace dos cosas: **swap de 2 GB** en el
+servidor y **el frontend se compila en tu PC** (el build necesita ~1.5 GB solo
+él) subiendo solo el resultado. El disco gratis son 30 GB gp3 — úsalos todos.
 
 ---
 
@@ -26,25 +26,28 @@ validador y solo mostrar la web).
 
 1. Consola AWS → **EC2 → Launch instance**
 2. **AMI:** Ubuntu Server 24.04 LTS (64-bit x86)
-3. **Tipo:** `t3.medium` (recomendado) o `t3.micro` (gratis, justo)
+3. **Tipo:** `t3.micro` (capa gratuita — cuentas nuevas tienen límite de 1 vCPU, no aceptará nada más grande)
 4. **Key pair:** crea una y descarga el `.pem` — la necesitas para entrar
 5. **Security group — abrir:**
    | Puerto | Origen | Para qué |
    |---|---|---|
    | 22 | tu IP | SSH |
    | 80 | 0.0.0.0/0 | web (la demo) |
-6. **Disco:** 20 GB mínimo (el build de frontend + validator ledger ocupan)
+6. **Disco:** 30 GiB gp3 (el máximo que cubre la capa gratuita)
 7. Launch. Anota la **IP pública**.
 
 > Sin dominio la demo funciona por IP. Si quieres dominio gratis:
 > duckdns.org → crea `tunombre.duckdns.org` apuntando a la IP (2 min).
 
-## Paso 2 — Subir el código (desde tu Windows, Git Bash)
+## Paso 2 — Compilar en tu PC y subir (Git Bash)
 
 ```bash
 cd /d/Solana/Autogestion-Inmobiliaria
-bash deploy/aws/subir.sh <IP-PUBLICA> ~/ruta/a/tu-llave.pem
+bash deploy/aws/construir-y-subir.sh <IP-PUBLICA> ~/ruta/a/tu-llave.pem
 ```
+
+Esto compila el frontend localmente apuntando a la IP del servidor y sube
+todo, incluido el `dist/` precompilado (el micro no tiene RAM para compilar).
 
 ## Paso 3 — Copiar los secretos (no viajan en el rsync por seguridad)
 

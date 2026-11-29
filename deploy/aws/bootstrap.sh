@@ -16,6 +16,16 @@ PUERTO_BACKEND=8001
 PUERTO_GATEWAY=4000
 PUERTO_RPC=8899
 
+echo "═══ [0/8] Swap 2GB (obligatorio con 1GB RAM en t3.micro) ═══"
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+free -h | grep -i swap
+
 echo "═══ [1/8] Paquetes del sistema ═══"
 apt-get update -qq
 apt-get install -y -qq nginx python3.12-venv python3-dev build-essential curl rsync unzip ca-certificates gnupg
@@ -58,14 +68,14 @@ npm install --silent --no-audit --no-fund
 # El RPC apunta al validador local del propio servidor
 grep -q "SOLANA_RPC_URL" .env 2>/dev/null && sed -i "s|^SOLANA_RPC_URL=.*|SOLANA_RPC_URL=http://127.0.0.1:$PUERTO_RPC|" .env || true
 
-echo "═══ [5/8] Frontend React (build de producción) ═══"
-cd "$APP_ROOT/Frontend"
-cat > .env.production <<EOF
-VITE_API_URL=http://$DOMINIO/api
-VITE_POLLAR_KEY=$(grep '^VITE_POLLAR_KEY' .env 2>/dev/null | cut -d= -f2 || echo '')
-EOF
-npm install --silent --no-audit --no-fund
-npm run build
+echo "═══ [5/8] Frontend React ═══"
+# En t3.micro (1GB) el build NO se compila aquí — se sube ya compilado desde la PC
+# (construir-y-subir.sh genera Frontend/dist localmente y rsync lo trae)
+if [ ! -f "$APP_ROOT/Frontend/dist/index.html" ]; then
+  echo "ERROR: no existe Frontend/dist/index.html — corre construir-y-subir.sh desde tu PC primero"
+  exit 1
+fi
+echo "dist/ precompilado encontrado — ok"
 
 echo "═══ [6/8] Servicios systemd ═══"
 # ── Validador Solana con los 3 programas precargados ──
@@ -100,7 +110,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=$APP_ROOT/Backend
-ExecStart=$APP_ROOT/Backend/venv/bin/python -m waitress --listen=127.0.0.1:$PUERTO_BACKEND --threads=8 config.wsgi:application
+ExecStart=$APP_ROOT/Backend/venv/bin/python -m waitress --listen=127.0.0.1:$PUERTO_BACKEND --threads=4 config.wsgi:application
 Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1
@@ -118,6 +128,7 @@ After=inmo-validator.service
 [Service]
 Type=simple
 WorkingDirectory=$APP_ROOT/blockchain/gateway
+Environment=NODE_OPTIONS=--max-old-space-size=256
 ExecStart=/usr/bin/npm start
 Restart=always
 RestartSec=5
