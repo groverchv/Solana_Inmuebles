@@ -26,3 +26,6 @@ inmuebles-*.json
 node_modules/
 nul
 skills-lock.json
+
+# Keypairs de programas Solana (claves privadas — solo necesarias para upgrades, no van al repo)
+deploy/aws/chain/*-keypair.json
