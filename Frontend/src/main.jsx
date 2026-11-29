@@ -12,7 +12,7 @@ createRoot(document.getElementById('root')).render(
     <ErrorBoundary>
       <PollarProvider client={{
         apiKey: import.meta.env.VITE_POLLAR_KEY,
-        baseUrl: import.meta.env.DEV ? '/pollar-sdk' : undefined,
+        baseUrl: '/pollar-sdk',
       }}>
         <App />
       </PollarProvider>
