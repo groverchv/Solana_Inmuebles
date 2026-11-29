@@ -1,8 +1,28 @@
-# Autogestión Inmobiliaria 360° — Solana + IA
+# Autogestión Inmobiliaria 360°
 
-Plataforma inmobiliaria para Bolivia con **escrow de anticrético en USDC sobre Solana**, registro de títulos on-chain, pagos con recibo inmutable, rampa fiat BOB↔USDC vía **Pollar (QR bancario boliviano)**, base de datos en **Supabase**, y un ecosistema de IA/visión 360° para exploración inmersiva de propiedades.
+**Plataforma inmobiliaria para Bolivia con escrow de anticrético en USDC sobre Solana, pagos fiat por QR bancario (Pollar), voz IA (ElevenLabs), importación de avisos con IA (Firecrawl) y base de datos en Supabase.**
 
-> La capa blockchain corre sobre **Solana** (programas Anchor) y los pagos fiat por **Pollar**.
+## Demo en vivo
+
+**https://inmuebles-solana.duckdns.org**
+
+| Credencial | Valor |
+|---|---|
+| Admin | `admin@autogestion.bo` / `admin123` |
+| Propietarios | cualquier usuario del seed, password `usuario123` |
+
+---
+
+## Qué se puede demostrar en vivo
+
+| Función | Dónde | Qué hace |
+|---|---|---|
+| **Escrow anticrético on-chain** | `/anticretico-solana` | Crea un escrow real en USDC sobre Solana: fondeo, liberación por consenso, disputas 2-de-3 — ejecutado por programas Anchor propios |
+| **Pago fiat con QR bancario** | `/mi-plan` | Login con Google → wallet embebida Solana → modal de rampa Pollar: pago en bolivianos que se convierte a USDC |
+| **Importación IA de avisos** | `/publicar` | Pegas la URL de un aviso de cualquier portal inmobiliario y Firecrawl + IA rellena el formulario solo (título, precio, zona, m²...) |
+| **Narración de voz IA** | cualquier propiedad → botón "Escuchar" | ElevenLabs narra la ficha en español con voz natural, cacheada para no consumir créditos |
+| **Panel blockchain admin** | Panel Admin → Blockchain | Slot en vivo del validador, estado de los 3 programas, relayer |
+| Marketplace + tours 360° | `/propiedades` | Búsqueda, mapas Leaflet, tours virtuales, contratos digitales, chat |
 
 ---
 
@@ -12,51 +32,67 @@ Plataforma inmobiliaria para Bolivia con **escrow de anticrético en USDC sobre 
 Usuario boliviano
    │  paga con QR bancario (BOB)
    ▼
-Pollar (ramp) ──► USDC en Solana ──► ESCROW ANTICRÉTICO (programa Anchor)
-                                          │
-Frontend React ──► Backend Django ──► blockchain/gateway (Node/TS API) ──► Solana
-   (:5174)            (:8001)               (:4000)                     (localnet :8899 / devnet)
-                          │                     │
-                          └──── Supabase Postgres (compartida) ───────┘
+Pollar (rampa fiat) ──► USDC en wallet Solana ──► ESCROW ANTICRÉTICO (Anchor)
+                                                         │
+Frontend React ──► Backend Django ──► blockchain/gateway ──► Solana validator
+   (Vite)            (waitress)         (Node/TS API)         (solana 4.4.2)
+       │                  │
+       │              Supabase Postgres ◄────────────────────┘
+       │              (toda la DB productiva)
+       │
+       ├── ElevenLabs API (voz IA, via backend)
+       └── Firecrawl API (scraping IA, via backend)
 ```
 
 ### Componentes
 
 | Carpeta | Qué es |
 |---|---|
-| `Backend/` | API Django REST — inmuebles, contratos, usuarios, IA/ML, calidad de vida |
-| `Frontend/` | React 19 + Vite — marketplace, tours 360°, página `/anticretico-solana` |
-| `blockchain/programs/` | 3 programas Anchor: `agri_registry`, `agri_escrow`, `agri_payments` |
-| `blockchain/gateway/` | API Node/TS — wallets embebidas, escrow, ramp Pollar, outbox a chain |
-| `docs/` | Megaplan de arquitectura + logos |
-| `deploy/` | docker-compose, netlify, Procfile |
-| `AGENTS.md` | Notas operativas acumuladas (toolchain, gotchas) |
+| `Backend/` | API Django REST — inmuebles, contratos, usuarios, voz IA, importación IA, ML/visión |
+| `Frontend/` | React 19 + Vite — marketplace, tours 360°, escrow, integración SDK Pollar |
+| `blockchain/programs/` | 3 programas Anchor: registry, escrow, payments — **17/17 tests passing** |
+| `blockchain/gateway/` | API Node/TS — wallets, escrow, outbox a chain |
+| `deploy/aws/` | Paquete completo de despliegue EC2 (bootstrap, nginx, systemd) |
+| `MEGAPLAN-solana-inmobiliaria.md` | Documento maestro de arquitectura |
 
 ### Programas Solana (Anchor)
 
-- **agri_registry** `8yVqUCdVfgvbnm34u8RAz3UQ3F7KpFdroVqaEhJgAV2h` — registro de títulos de propiedad con hash, anti doble-venta, trazabilidad
-- **agri_escrow** `5FkW1ewktdU8kobvFeHjjerBNTct1NRsqguP27FDTsvz` — escrow anticrético/alquiler en USDC: fondeo, liberación por consenso, splits, disputas 2-de-3, timeout
-- **agri_payments** `GNUk7Tkk2cYwkAtdiQXvKtjZ1aL8KRRV3HM4mXox3tu7` — pagos USDC con recibo inmutable on-chain y reputación
-
-Tests: **17/17 passing** en localnet (`anchor test` dentro de `blockchain/programs/` (vía WSL)).
+| Programa | ID | Función |
+|---|---|---|
+| **agri_registry** | `8yVqUCdVfgvbnm34u8RAz3UQ3F7KpFdroVqaEhJgAV2h` | Registro de títulos de propiedad con hash, anti doble-venta |
+| **agri_escrow** | `5FkW1ewktdU8kobvFeHjjerBNTct1NRsqguP27FDTsvz` | Escrow anticrético/alquiler en USDC: fondeo, liberación, splits, disputas 2-de-3, timeout |
+| **agri_payments** | `GNUk7Tkk2cYwkAtdiQXvKtjZ1aL8KRRV3HM4mXox3tu7` | Pagos USDC con recibo inmutable on-chain y reputación |
 
 ---
 
-## Puesta en marcha (desarrollo)
+## Sponsors del hackathon — qué se usa de verdad
 
-### 1. Backend Django — puerto 8001
+| Sponsor | Estado | Integración |
+|---|---|---|
+| **Solana** | ✅ Núcleo | 3 programas Anchor propios, 17/17 tests, escrow anticrético end-to-end con transacciones reales |
+| **Pollar** | ✅ Funcional | SDK `@pollar/react` completo: login social, wallet embebida Solana, modal de rampa fiat→USDC |
+| **Supabase** | ✅ Núcleo | Toda la base de datos productiva (usuarios, inmuebles, contratos, pagos, reseñas) |
+| **ElevenLabs** | ✅ Verificado | `GET /api/inmuebles/lista/{id}/voz/` — narración real de fichas, verificado en producción |
+| **Firecrawl** | ✅ Verificado | `POST /api/inmuebles/lista/importar_portal/` — extracción real probada con infocasas.com.bo |
+| **Solana Mobile** | ⚠️ Parcial | App PWA-responsive; Mobile Wallet Adapter como roadmap |
+| **Byte** | ❌ No aplica | Gamificación no encaja en el dominio |
+
+---
+
+## Puesta en marcha (desarrollo local)
+
+### 1. Backend — puerto 8001
 
 ```bash
 cd Backend
-python -m venv venv
-venv\Scripts\activate
-pip install Django djangorestframework django-cors-headers python-dotenv psycopg2-binary Pillow djangorestframework-simplejwt cloudinary django-cloudinary-storage django-filter whitenoise reportlab channels daphne numpy pandas scikit-learn joblib opencv-python-headless firebase-admin
+python -m venv venv && venv\Scripts\activate
+pip install -r requirements.txt
 python manage.py migrate
-python seed_data.py        # carga el dataset demo completo
-python manage.py runserver 127.0.0.1:8001
+python seed_data.py              # dataset demo: 12 usuarios, 11 inmuebles, 5 contratos
+python -m waitress --listen=127.0.0.1:8001 config.wsgi:application
 ```
 
-> **Ojo:** el puerto 8000 lo usa el gossip del validador Solana en WSL — por eso el backend corre en **8001**.
+> Se usa **waitress** (no runserver): el pool de threads persistentes mantiene calientes las conexiones a Supabase — con runserver cada request pagaba ~2s de reconexión a Oregon.
 
 ### 2. Frontend — puerto 5174
 
@@ -66,14 +102,12 @@ npm install
 npm run dev
 ```
 
-`Frontend/.env` debe contener: `VITE_API_URL=http://localhost:8001/api`
+### 3. Validador Solana + gateway — puertos 8899 / 4000
 
-### 3. Solana localnet + gateway — puertos 8899 / 4000
-
-En WSL Ubuntu:
+En WSL Ubuntu (toolchain solana **4.4.x** — los programas están compilados contra ese ABI):
 
 ```bash
-cd ~/agri-build && anchor build                          # compila los 3 programas
+cd ~/agri-build && anchor build
 solana-test-validator --reset \
   --bpf-program 8yVqUCdVfgvbnm34u8RAz3UQ3F7KpFdroVqaEhJgAV2h target/deploy/agri_registry.so \
   --bpf-program 5FkW1ewktdU8kobvFeHjjerBNTct1NRsqguP27FDTsvz target/deploy/agri_escrow.so \
@@ -84,46 +118,36 @@ En Windows:
 
 ```bash
 cd blockchain/gateway
-npm install
-npm run sync-idl
-npm run dev          # gateway en :4000 — health: /api/health
+npm install && npm run sync-idl && npm run dev     # health: localhost:4000/api/health
 ```
 
-### Dataset y credenciales demo
+### Configuración de servicios
 
-`python seed_data.py` carga: 12 usuarios, 11 inmuebles con 42 fotos (Cloudinary), 5 contratos (incluye un anticrético de 25.000), pagos, chats, reseñas, tours 360°.
-
-```
-admin@autogestion.bo / admin123
-groverchoquevillca80@gmail.com / muerte
-propietarios: usuario123  (ej: juan.perez@gmail.com)
-```
-
-Las credenciales de servicios (Supabase, Pollar, ElevenLabs, Firecrawl, Cloudinary, Groq, Gemini) viven en `blockchain/gateway/.env` y `Backend/.env` — **nunca commitear**.
+Las keys (Supabase, Pollar, ElevenLabs, Firecrawl, Cloudinary) viven en `Backend/.env` y `blockchain/gateway/.env` — **nunca se commitean**. Para Pollar en local: autorizar `http://localhost:5174` en dashboard.pollar.xyz → Developers → Websites (orígenes y redirect URIs).
 
 ---
 
-## Integraciones de sponsors (hackathon)
+## Despliegue en producción
 
-**Implementadas en código:**
-- **Solana** — núcleo: 3 programas Anchor (escrow, registry, payments), 17/17 tests en localnet, flujo anticrético end-to-end verificado on-chain
-- **Pollar** — endpoint `/api/ramp` en el gateway para rampa BOB↔USDC con QR bancario (modo fallback si la API testnet no responde)
-- **Supabase** — Postgres compartida entre Django y el gateway, esquema productivo ya migrado
+El sistema completo corre en un **AWS EC2 t2.micro** (capa gratuita) detrás de nginx con HTTPS de Let's Encrypt. Paquete automatizado en `deploy/aws/`:
 
-**Credenciales listas, integración de código pendiente:**
-- **ElevenLabs** — voz del guía virtual de tours 360° (key en `.env`)
-- **Firecrawl** — scraping de listados para dataset del valuador ML (key en `.env`)
+```
+Internet → nginx :443 (inmuebles-solana.duckdns.org)
+             ├── /app/     → build estático React (compilado en PC, el micro no tiene RAM para vite build)
+             ├── /api/     → Django waitress :8001 → Supabase
+             ├── /gateway/ → solana-gateway :4000
+             └── interno: solana-test-validator :8899 con los 3 programas precargados
+```
 
-**Solo planificado (sin código aún):**
-- **Solana Mobile** — Mobile Wallet Adapter para firmar escrow desde app móvil; la app Flutter no está en este repo
+Ver `deploy/aws/README.md` para la guía paso a paso.
 
-## Capa IA existente (Backend)
-
-El backend conserva el ecosistema de modelos de visión/ML del proyecto original: YOLOv8 inmobiliario, depth estimation 360°, valuador de alquiler/venta, scoring de inquilinos, walk score geoespacial y el visor equirrectangular 360° con guía virtual. Endpoints bajo `/api/inmuebles/calidad-vida/`.
+---
 
 ## Verificación
 
-- Programas Anchor: `cd blockchain/programs && anchor test` → 17/17
-- Backend: `python manage.py check` → sin issues
-- Gateway: `curl http://localhost:4000/api/health` → `{"status":"UP"}`
-# Solana_Inmuebles
+| Qué | Cómo | Estado |
+|---|---|---|
+| Programas Anchor | `anchor test` en `blockchain/programs/` (WSL) | 17/17 passing |
+| Backend | `python manage.py check` | sin issues |
+| Gateway | `curl :4000/api/health` | `{"status":"UP"}` |
+| Producción | https://inmuebles-solana.duckdns.org | ✅ viva |
