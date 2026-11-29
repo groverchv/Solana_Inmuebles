@@ -85,6 +85,8 @@ Description=Solana test validator (programas inmobiliaria)
 After=network.target
 
 [Service]
+Nice=19
+CPUQuota=70%
 Type=simple
 WorkingDirectory=/opt/inmobiliaria/deploy/aws/chain
 ExecStart=$SOLANA_BIN/solana-test-validator \\
@@ -110,7 +112,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=$APP_ROOT/Backend
-ExecStart=$APP_ROOT/Backend/venv/bin/python -m waitress --listen=127.0.0.1:$PUERTO_BACKEND --threads=4 config.wsgi:application
+ExecStart=$APP_ROOT/Backend/venv/bin/python -m waitress --listen=127.0.0.1:$PUERTO_BACKEND --threads=8 config.wsgi:application
 Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

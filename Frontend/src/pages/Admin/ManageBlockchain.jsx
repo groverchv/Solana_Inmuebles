@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'lucide-react';
+import { GATEWAY_URL } from '../../config';
 
-const GATEWAY = 'http://localhost:4000/api';
+const GATEWAY = GATEWAY_URL;
 
 const PROGRAMAS = [
   { nombre: 'agri_registry', id: '8yVqUCdVfgvbnm34u8RAz3UQ3F7KpFdroVqaEhJgAV2h', rol: 'Registro de títulos de propiedad (anti doble-venta)' },
@@ -40,14 +41,12 @@ const ManageBlockchain = () => {
         setError(true);
       }
       try {
-        const r = await fetch('http://localhost:8899', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getSlot' }),
-        });
-        const d = await r.json();
-        if (d.result != null) setSlot(d.result);
-      } catch { /* sin validador local */ }
+        const r = await fetch(`${GATEWAY}/stats`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.slot != null) setSlot(d.slot);
+        }
+      } catch { /* stats no disponibles */ }
     };
     cargar();
     const t = setInterval(cargar, 15000);

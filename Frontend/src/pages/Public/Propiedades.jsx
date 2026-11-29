@@ -259,7 +259,18 @@ const Propiedades = () => {
         </div>
 
         {loading ? (
-          <div className="propiedades-loading">Cargando propiedades...</div>
+          <div className="propiedades-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="propiedad-card propiedad-card--skeleton">
+                <div className="skeleton skeleton-img" />
+                <div className="skeleton-body">
+                  <div className="skeleton skeleton-line w60" />
+                  <div className="skeleton skeleton-line w90" />
+                  <div className="skeleton skeleton-line w40" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : (
           <div className="propiedades-grid">
             {inmuebles.map(inm => {

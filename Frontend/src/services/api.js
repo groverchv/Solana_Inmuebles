@@ -9,6 +9,25 @@ const api = axios.create({
   },
 });
 
+// ─── Caché en memoria para GETs — navegación instantánea al volver atrás ───
+// Reglas conservadoras: solo catálogos y listados. Cualquier mutación (POST/PUT/
+// PATCH/DELETE) invalida todo el caché, así los datos nunca quedan obsoletos
+// tras una acción del usuario.
+const apiCache = new Map();
+
+const CACHE_RULES = [
+  { pattern: /^\/inmuebles\/tipos\//, ttl: 10 * 60 * 1000 },   // catálogo casi estático
+  { pattern: /^\/inmuebles\/ciudades\//, ttl: 10 * 60 * 1000 },
+  { pattern: /^\/inmuebles\/lista\//, ttl: 60 * 1000 },        // marketplace + detalle
+  { pattern: /^\/inmuebles\/dashboard-stats\//, ttl: 30 * 1000 },
+  { pattern: /./, ttl: 30 * 1000 },                             // resto de GETs: 30s
+];
+
+// Endpoints que NUNCA deben cachearse (tiempo real o sensibles)
+const CACHE_DENYLIST = /token|health|sse|stream|notificaciones\/no-leidas/;
+
+const cacheKeyOf = (config) => `${config.url}::${JSON.stringify(config.params || {})}`;
+
 // ─── Interceptor de Request: inyecta token JWT y arregla FormData ───
 api.interceptors.request.use(
   (config) => {
@@ -21,6 +40,30 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    if (config.method === 'get' && !CACHE_DENYLIST.test(config.url || '')) {
+      const rule = CACHE_RULES.find((r) => r.pattern.test(config.url || ''));
+      if (rule) {
+        const key = cacheKeyOf(config);
+        const hit = apiCache.get(key);
+        if (hit && Date.now() - hit.time < rule.ttl) {
+          // Servir desde caché sin tocar la red
+          config.adapter = () => Promise.resolve({
+            data: hit.data,
+            status: 200,
+            statusText: 'OK (cache)',
+            headers: {},
+            config,
+            request: {},
+          });
+        } else {
+          config._cacheKey = key;
+        }
+      }
+    } else if (config.method) {
+      // Mutación → invalidar todo el caché de lectura
+      apiCache.clear();
+    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -28,7 +71,12 @@ api.interceptors.request.use(
 
 // ─── Interceptor de Response: refresca token si expira ──────
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config?._cacheKey) {
+      apiCache.set(response.config._cacheKey, { time: Date.now(), data: response.data });
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 

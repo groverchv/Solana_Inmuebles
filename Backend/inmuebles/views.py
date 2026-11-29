@@ -9,6 +9,9 @@ from django.views.decorators.cache import cache_page
 from decimal import Decimal
 from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 from django.core.cache import cache
+from rest_framework.decorators import api_view, permission_classes as perm_classes
+from rest_framework.response import Response as DRFResponse
+from django.db import connection as db_connection
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 from django.core.exceptions import ValidationError
@@ -92,6 +95,59 @@ class InmuebleFilter(django_filters.FilterSet):
 
     def filter_tipo_oferta(self, queryset, name, value):
         return queryset.filter(publicaciones__tipo_oferta=value, publicaciones__estado='activa').distinct()
+
+@api_view(['GET'])
+def dashboard_stats(request):
+    """GET /api/inmuebles/dashboard-stats/ — estadísticas del panel admin en UN solo round trip.
+
+    Reemplaza los 8 requests paralelos del dashboard (que cargaban tablas completas).
+    Cache de 60s: el panel se usa intensivamente y los conteos no necesitan ser realtime.
+    """
+    cached = cache.get('dashboard-stats')
+    if cached is not None:
+        return DRFResponse(cached)
+
+    with db_connection.cursor() as c:
+        c.execute("""
+            SELECT
+              (SELECT COUNT(*) FROM usuarios_usuario),
+              (SELECT COUNT(*) FROM inmuebles_inmueble),
+              (SELECT COUNT(*) FROM inmuebles_contrato),
+              (SELECT COUNT(*) FROM pagos_pago),
+              (SELECT COUNT(*) FROM inmuebles_tipo_inmueble),
+              (SELECT COUNT(*) FROM usuarios_notificacion),
+              (SELECT COUNT(*) FROM usuarios_agenda),
+              (SELECT COALESCE(SUM(monto), 0) FROM inmuebles_comision)
+        """)
+        row = c.fetchone()
+
+    recientes_qs = (
+        Inmueble.objects
+        .select_related('tipo', 'direccion')
+        .prefetch_related('publicaciones')
+        .order_by('-creado')[:5]
+    )
+    recientes = []
+    for inm in recientes_qs:
+        pub = next((p for p in inm.publicaciones.all() if p.estado == 'activa'), None)
+        recientes.append({
+            'id': inm.id,
+            'titulo': inm.titulo,
+            'tipo_nombre': inm.tipo.nombre if inm.tipo else '',
+            'ciudad': inm.direccion.ciudad if inm.direccion else '',
+            'precio': float(pub.precio) if pub else 0,
+            'estado': inm.estado,
+        })
+
+    data = {
+        'usuarios': row[0], 'inmuebles': row[1], 'contratos': row[2], 'pagos': row[3],
+        'categorias': row[4], 'notificaciones': row[5], 'agenda': row[6],
+        'ingresos': float(row[7]),
+        'recientes': recientes,
+    }
+    cache.set('dashboard-stats', data, 60)
+    return DRFResponse(data)
+
 
 @method_decorator(cache_page(300), name='list')
 class TipoInmuebleViewSet(viewsets.ModelViewSet):
@@ -1127,6 +1183,18 @@ class PublicacionViewSet(viewsets.ModelViewSet):
         if self.action in ['list', 'retrieve']:
             return [permissions.AllowAny()]
         return [permissions.IsAuthenticated()]
+
+    def list(self, request, *args, **kwargs):
+        # Catálogo público casi estático — cache de 30s evita round trips a la DB
+        # (la latencia Oregon↔Ohio domina el costo de cada query).
+        key = 'publist:' + request.META.get('QUERY_STRING', '')
+        cached = cache.get(key)
+        if cached is not None:
+            from rest_framework.response import Response
+            return Response(cached)
+        response = super().list(request, *args, **kwargs)
+        cache.set(key, response.data, 30)
+        return response
 
     def get_queryset(self):
         qs = Publicacion.objects.select_related('inmueble__direccion', 'inmueble__tipo').prefetch_related('inmueble__multimedia')

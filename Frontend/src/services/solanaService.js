@@ -8,7 +8,7 @@ import axios from 'axios';
  * transacciones a los programas Anchor desplegados.
  * Integracion con la capa Solana (programas Anchor).
  */
-const GATEWAY_URL = import.meta.env.VITE_SOLANA_GATEWAY_URL || 'http://localhost:4000/api';
+import { GATEWAY_URL } from '../config';
 
 const gateway = axios.create({
   baseURL: GATEWAY_URL,

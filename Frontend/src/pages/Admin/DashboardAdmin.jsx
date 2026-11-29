@@ -20,29 +20,21 @@ const DashboardAdmin = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [usuarios, inmuebles, contratos, pagos, categorias, notificaciones, agenda, reportes] = await Promise.all([
-          api.get('/usuarios/lista/').then(r => r.data).catch(() => []),
-          api.get('/inmuebles/lista/').then(r => r.data).catch(() => []),
-          api.get('/inmuebles/contratos/').then(r => r.data).catch(() => []),
-          api.get('/pagos/lista/').then(r => r.data).catch(() => []),
-          api.get('/inmuebles/tipos/').then(r => r.data).catch(() => []),
-          api.get('/usuarios/notificaciones/').then(r => r.data).catch(() => []),
-          api.get('/usuarios/agenda/').then(r => r.data).catch(() => []),
-          api.get('/pagos/reportes/').then(r => r.data).catch(() => ({})),
-        ]);
+        // Un solo request agregado — antes eran 8 tablas completas en paralelo
+        const { data } = await api.get('/inmuebles/dashboard-stats/');
 
         setStats({
-          usuarios: Array.isArray(usuarios) ? usuarios.length : usuarios?.count || 0,
-          inmuebles: Array.isArray(inmuebles) ? inmuebles.length : inmuebles?.count || 0,
-          contratos: Array.isArray(contratos) ? contratos.length : contratos?.count || 0,
-          pagos: Array.isArray(pagos) ? pagos.length : pagos?.count || 0,
-          categorias: Array.isArray(categorias) ? categorias.length : categorias?.count || 0,
-          notificaciones: Array.isArray(notificaciones) ? notificaciones.length : notificaciones?.count || 0,
-          agenda: Array.isArray(agenda) ? agenda.length : agenda?.count || 0,
-          ingresos: reportes?.kpis?.total_ingreso_comisiones || 0,
+          usuarios: data.usuarios || 0,
+          inmuebles: data.inmuebles || 0,
+          contratos: data.contratos || 0,
+          pagos: data.pagos || 0,
+          categorias: data.categorias || 0,
+          notificaciones: data.notificaciones || 0,
+          agenda: data.agenda || 0,
+          ingresos: data.ingresos || 0,
         });
 
-        setRecentInmuebles(Array.isArray(inmuebles) ? inmuebles.slice(0, 5) : []);
+        setRecentInmuebles(data.recientes || []);
       } catch (error) {
         console.error('Error cargando estadísticas:', error);
       } finally {

@@ -180,6 +180,7 @@ const PropiedadDetalle = () => {
     const activePub = inmueble.publicaciones?.find(p => p.estado === 'activa');
     const pubIdQuery = activePub ? `&publicacionId=${activePub.id}` : '';
     navigate(`/mensajes?inmuebleId=${inmueble.id}&propietarioId=${inmueble.propietario}&inmuebleTitulo=${encodeURIComponent(inmueble.titulo)}${pubIdQuery}`);
+  };
 
   const toggleVoz = () => {
     if (vozEstado === 'reproduciendo' && vozAudio) {
@@ -196,7 +197,6 @@ const PropiedadDetalle = () => {
     audio.addEventListener('ended', () => setVozEstado('idle'));
     audio.addEventListener('error', () => setVozEstado('error'));
     audio.play().catch(() => setVozEstado('error'));
-  };
   };
 
   const handleSolicitarAcceso360 = () => {
@@ -271,7 +271,20 @@ const PropiedadDetalle = () => {
   if (loading) {
     return (
       <div className="propiedades-page">
-        <div className="propiedades-loading">Cargando detalles del inmueble...</div>
+        <div className="detalle-skeleton">
+          <div className="skeleton skeleton-hero" />
+          <div className="skeleton skeleton-title" />
+          <div className="skeleton skeleton-sub" />
+          <div className="detalle-skeleton-row">
+            <div className="skeleton" />
+            <div className="skeleton" />
+            <div className="skeleton" />
+            <div className="skeleton" />
+          </div>
+          <div className="skeleton skeleton-line w90" />
+          <div className="skeleton skeleton-line w80" />
+          <div className="skeleton skeleton-line w60" />
+        </div>
       </div>
     );
   }

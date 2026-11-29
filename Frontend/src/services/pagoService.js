@@ -3,8 +3,9 @@
  * Los pagos on-chain van al solana-gateway (:4000); los QR manuales al backend Django.
  */
 import api from './api';
+import { GATEWAY_URL } from '../config';
 
-const GATEWAY = 'http://localhost:4000/api';
+const GATEWAY = GATEWAY_URL;
 
 const pagoService = {
   /** Contratos disponibles para pago (backend Django). */

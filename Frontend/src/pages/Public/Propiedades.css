@@ -621,3 +621,95 @@
   color: #ffffff !important;
   border-color: var(--color-danger) !important;
 }
+
+/* ─── Skeleton loading — shimmer ─────────────────────────────── */
+@keyframes skeleton-shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0.04) 25%,
+    rgba(255,255,255,0.09) 50%,
+    rgba(255,255,255,0.04) 75%);
+  background-size: 400px 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.propiedad-card--skeleton {
+  pointer-events: none;
+}
+
+.skeleton-img {
+  height: 200px;
+  border-radius: 12px 12px 0 0;
+}
+
+.skeleton-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeleton-line {
+  height: 14px;
+}
+.skeleton-line.w40 { width: 40%; }
+.skeleton-line.w60 { width: 60%; }
+.skeleton-line.w80 { width: 80%; }
+.skeleton-line.w90 { width: 90%; }
+
+/* ─── Entrada escalonada de las cards ────────────────────────── */
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.propiedad-card {
+  animation: card-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.propiedad-card:nth-child(1) { animation-delay: 0.02s; }
+.propiedad-card:nth-child(2) { animation-delay: 0.06s; }
+.propiedad-card:nth-child(3) { animation-delay: 0.10s; }
+.propiedad-card:nth-child(4) { animation-delay: 0.14s; }
+.propiedad-card:nth-child(5) { animation-delay: 0.18s; }
+.propiedad-card:nth-child(6) { animation-delay: 0.22s; }
+.propiedad-card:nth-child(n+7) { animation-delay: 0.26s; }
+
+/* ─── Skeleton de detalle ────────────────────────────────────── */
+.detalle-skeleton {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.detalle-skeleton .skeleton-hero {
+  height: 420px;
+  border-radius: 16px;
+}
+.detalle-skeleton .skeleton-title {
+  height: 32px;
+  width: 55%;
+}
+.detalle-skeleton .skeleton-sub {
+  height: 18px;
+  width: 35%;
+}
+.detalle-skeleton-row {
+  display: flex;
+  gap: 14px;
+}
+.detalle-skeleton-row .skeleton {
+  height: 70px;
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  .detalle-skeleton .skeleton-hero { height: 260px; }
+  .skeleton-img { height: 160px; }
+}
