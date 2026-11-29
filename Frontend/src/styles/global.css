@@ -1,0 +1,318 @@
+/* ─── Estilos Globales ───────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import './variables.css';
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+:root,
+body {
+  font-family: var(--font-family);
+  min-height: 100vh;
+  background-color: #090d16 !important;
+  background-image: linear-gradient(180deg, #07090e 0%, #0d121f 50%, #090d16 100%) !important;
+  background-attachment: fixed !important;
+  color: #f1f5f9;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+[data-theme="dark"] html,
+[data-theme="dark"] body {
+  background-color: #090d16 !important;
+  background-image: linear-gradient(180deg, #07090e 0%, #0d121f 50%, #090d16 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Tarjetas Profesionales: Fondo carbón neutro con borde sutil para destacar la foto */
+.propiedades-filters-card,
+.propiedad-card {
+  background: #0f1523 !important;
+  border: 1px solid #1e2638 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.propiedad-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: var(--color-text) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6) !important;
+}
+
+.propiedad-card__body {
+  background: transparent !important;
+  padding: 16px 18px !important;
+}
+
+.propiedad-card__title {
+  color: #f8fafc !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+}
+
+.propiedad-card__location {
+  color: #94a3b8 !important;
+  font-size: 0.85rem !important;
+}
+
+.propiedad-card__attrs {
+  color: var(--color-text-secondary) !important;
+  font-size: 0.82rem !important;
+}
+
+.propiedad-card__price {
+  color: #38bdf8 !important;
+  font-size: 1.15rem !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+.propiedades-filters__search-input,
+.propiedades-filters__input,
+.propiedades-filters__select {
+  background: #0b0f19 !important;
+  color: #f8fafc !important;
+  border: 1px solid #1e2638 !important;
+  border-radius: 8px !important;
+}
+
+.propiedades-filters__search-input:focus,
+.propiedades-filters__input:focus,
+.propiedades-filters__select:focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25) !important;
+}
+
+.propiedades-filters__search-input:focus,
+.propiedades-filters__input:focus,
+.propiedades-filters__select:focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2) !important;
+}
+
+a {
+  color: var(--color-primary-light);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--color-primary);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--color-text);
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+}
+
+/* ─── Accesibilidad: foco visible por teclado ──────────────── */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-primary, #0ea5e9);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 4px);
+}
+
+/* Skip link: salto directo al contenido para teclado/lectores */
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 12px;
+  z-index: 100001;
+  background: var(--color-primary, #0ea5e9);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.skip-link:focus-visible {
+  top: 12px;
+}
+
+/* ─── Scrollbar personalizado ──────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* ─── Utilidades de Layout ─────────────────────────────────── */
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 clamp(12px, 4vw, var(--spacing-lg));
+  width: 100%;
+}
+
+/* Contenedor estándar de página con padding responsivo */
+.page-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 32px) clamp(12px, 3vw, 24px);
+  width: 100%;
+}
+
+/* Header de sección con título + acciones */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: clamp(20px, 3vw, 32px);
+  flex-wrap: wrap;
+}
+
+.page-header__title {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.page-header__subtitle {
+  color: var(--color-text-muted);
+  font-size: clamp(0.85rem, 2vw, 0.95rem);
+  margin-top: 4px;
+}
+
+/* ─── Tabla responsiva ────────────────────────────────────── */
+.responsive-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  width: 100%;
+}
+
+.responsive-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 500px;
+  font-size: 0.875rem;
+}
+
+.responsive-table-wrap th {
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.responsive-table-wrap td {
+  padding: 10px 14px;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.responsive-table-wrap tr:last-child td {
+  border-bottom: none;
+}
+
+/* ─── Card estándar ───────────────────────────────────────── */
+.card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: clamp(16px, 3vw, 24px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ─── Grid de estadísticas responsiva ────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 20vw, 200px), 1fr));
+  gap: clamp(12px, 2vw, 16px);
+}
+
+/* ─── Flex row → columna en móvil ────────────────────────── */
+.flex-row-mobile-col {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .flex-row-mobile-col {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ─── Visibilidad por breakpoint ─────────────────────────── */
+@media (max-width: 768px) {
+  .desktop-only { display: none !important; }
+}
+@media (min-width: 769px) {
+  .mobile-only { display: none !important; }
+}
+
+/* ─── Misc ─────────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}

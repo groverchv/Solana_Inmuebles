@@ -1,0 +1,99 @@
+# docker-compose.prod.yml — stack completo para un solo EC2/Droplet.
+# Uso: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#
+# Servicios: nginx (80/443) → frontends + backends. Blockchain: Solana (servicio aparte: solana-gateway).
+# PostgreSQL y caché se esperan EXTERNOS (RDS en AWS o contenedor local
+# con el compose de desarrollo).
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - ./deploy/certbot-webroot:/var/www/certbot
+    depends_on:
+      - backend-operativo
+      - backend-corporativo
+      - frontend-corporativo
+      - frontend-operativo
+
+  backend-operativo:
+    build: ./Backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DEBUG: "false"
+      ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      FRONTEND_URL: ${PUBLIC_APP_URL}
+      CORS_ALLOW_ALL_ORIGINS: "false"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      CORS_ALLOWED_ORIGIN_REGEXES: ${CORS_ALLOWED_ORIGIN_REGEXES:-}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      # Pooler de Supabase en modo transacción (:6543): miles de clientes.
+      CONN_MAX_AGE: ${CONN_MAX_AGE:-0}
+      DISABLE_SERVER_SIDE_CURSORS: ${DISABLE_SERVER_SIDE_CURSORS:-True}
+      # Email SMTP
+      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      EMAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${MAIL_PORT:-587}
+      EMAIL_USE_TLS: "True"
+      EMAIL_HOST_USER: ${MAIL_USERNAME}
+      EMAIL_HOST_PASSWORD: ${MAIL_PASSWORD}
+      DEFAULT_FROM_EMAIL: "Inmobiliaria 360 <${MAIL_FROM:-muertemuerte36@gmail.com}>"
+    expose:
+      - "8080"
+
+  backend-corporativo:
+    build: ./BackendCorporativo
+    restart: unless-stopped
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-inmobiliaria_corporativo}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_PARAMS: ${DB_PARAMS:-}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      NOTIF_EMAIL_DESTINO: ${NOTIF_EMAIL_DESTINO:-muertemuerte36@gmail.com}
+      MAIL_FROM: ${MAIL_FROM:-muertemuerte36@gmail.com}
+      FRONTEND_URL: ${FRONTEND_URL}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+    expose:
+      - "8081"
+
+  frontend-corporativo:
+    build: ./FrontendCorporativo
+    restart: unless-stopped
+    environment:
+      PRIVATE_API_URL: http://backend-corporativo:8081
+      ORIGIN: ${FRONTEND_URL}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL}
+    expose:
+      - "3000"
+
+  frontend-operativo:
+    build: ./Frontend
+    restart: unless-stopped
+    expose:
+      - "80"

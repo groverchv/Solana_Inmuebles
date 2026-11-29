@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/logo_icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Autogestión Inmobiliaria 360° | Inmuebles con Tours Virtuales</title>
+    <meta name="description" content="Plataforma inmobiliaria con tours virtuales 360°, contratos digitales, verificación de títulos y trazabilidad blockchain. Alquiler, venta y anticrético en Santa Cruz, Bolivia." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Autogestión Inmobiliaria 360°" />
+    <meta property="og:description" content="Encuentra tu próximo inmueble con tours virtuales 360°, Walk Score y contratos digitales verificables en blockchain." />
+    <meta property="og:image" content="/pano_prueba.png" />
+    <meta property="og:locale" content="es_BO" />
+    <meta name="theme-color" content="#0f172a" />
+    <script>
+      (function() {
+        const theme = localStorage.getItem('theme') || 'system';
+        const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
